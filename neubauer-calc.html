@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neubauer Calc">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0e17">
+<meta name="description" content="Cell Density Calculator for Neubauer Chamber">
+<title>Neubauer Calc</title>
+
+<!-- PWA Manifest (inline) -->
+<script>
+const manifestData = {
+  name: "Neubauer Calc",
+  short_name: "NeubauerCalc",
+  description: "Cell Density Calculator for Neubauer Chamber",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#0a0e17",
+  theme_color: "#0a0e17",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="80" fill="#0a0e17"/><rect x="60" y="60" width="392" height="392" rx="20" fill="none" stroke="#243049" stroke-width="8"/><line x1="158" y1="60" x2="158" y2="452" stroke="#243049" stroke-width="4"/><line x1="256" y1="60" x2="256" y2="452" stroke="#243049" stroke-width="4"/><line x1="354" y1="60" x2="354" y2="452" stroke="#243049" stroke-width="4"/><line x1="60" y1="158" x2="452" y2="158" stroke="#243049" stroke-width="4"/><line x1="60" y1="256" x2="452" y2="256" stroke="#243049" stroke-width="4"/><line x1="60" y1="354" x2="452" y2="354" stroke="#243049" stroke-width="4"/><circle cx="200" cy="200" r="22" fill="#22d3ee" opacity="0.9"/><circle cx="310" cy="150" r="18" fill="#22d3ee" opacity="0.7"/><circle cx="130" cy="310" r="20" fill="#4ade80" opacity="0.8"/><circle cx="370" cy="340" r="16" fill="#f87171" opacity="0.7"/><circle cx="280" cy="300" r="19" fill="#22d3ee" opacity="0.8"/><text x="256" y="490" text-anchor="middle" fill="#22d3ee" font-size="42" font-family="monospace" font-weight="bold">NEUBAUER</text></svg>'), sizes: "512x512", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+const manifestURL = URL.createObjectURL(blob);
+const link = document.createElement('link');
+link.rel = 'manifest';
+link.href = manifestURL;
+document.head.appendChild(link);
+</script>
+
+<!-- Apple Touch Icon (inline SVG as data URI) -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%230a0e17'/%3E%3Ccircle cx='200' cy='200' r='22' fill='%2322d3ee'/%3E%3Ccircle cx='310' cy='150' r='18' fill='%2322d3ee' opacity='.7'/%3E%3Ccircle cx='130' cy='310' r='20' fill='%234ade80'/%3E%3Ccircle cx='370' cy='340' r='16' fill='%23f87171'/%3E%3Ctext x='256' y='460' text-anchor='middle' fill='%2322d3ee' font-size='52' font-family='monospace' font-weight='bold'%3ENC%3C/text%3E%3C/svg%3E">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0a0e17; --bg2: #111827; --bg3: #1a2234; --card: #151d2e;
+    --border: #243049; --text: #e2e8f0; --dim: #8899b4;
+    --accent: #22d3ee; --accent-dim: #0e7490;
+    --green: #4ade80; --green-dim: #166534;
+    --red: #f87171; --red-dim: #991b1b;
+    --yellow: #fbbf24; --yellow-dim: #92400e;
+    --purple: #a78bfa;
+    --safe-b: env(safe-area-inset-bottom, 8px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg); color: var(--text);
+    max-width: 480px; margin: 0 auto; min-height: 100dvh;
+    overflow-x: hidden; -webkit-font-smoothing: antialiased;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Header */
+  .header {
+    padding: 14px 16px 10px; display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(180deg, var(--bg2), var(--bg));
+    border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .header h1 span { color: var(--accent); }
+  .header small { font-size: 11px; color: var(--dim); letter-spacing: 0.5px; }
+  .btn-reset {
+    padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg3); color: var(--dim); font-size: 11px; cursor: pointer;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px; display: flex; background: var(--bg2);
+    border-top: 1px solid var(--border); padding: 6px 0 var(--safe-b); z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 0; background: none; border: none; color: var(--dim);
+    cursor: pointer; font-size: 10px; font-family: inherit; transition: color .15s;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn .icon { font-size: 18px; }
+  .nav-btn .dot { width: 20px; height: 2px; background: var(--accent); border-radius: 1px; margin-top: 1px; }
+
+  /* Content area */
+  .content { padding: 12px 12px 80px; }
+
+  /* Card */
+  .card {
+    background: var(--card); border-radius: 14px; padding: 16px;
+    border: 1px solid var(--border); margin-bottom: 12px;
+  }
+  .card.highlight { border-color: #22d3ee44; background: linear-gradient(135deg, var(--bg2), var(--card)); }
+
+  /* Section title */
+  .sec-title {
+    display: flex; align-items: center; gap: 8px; font-size: 13px;
+    font-weight: 700; color: var(--accent); letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 10px;
+  }
+  .sec-title .ic { font-size: 16px; }
+
+  /* Pill buttons */
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    padding: 7px 12px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: transparent; color: var(--dim); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all .15s; font-family: inherit;
+  }
+  .pill.active { border-color: var(--accent); background: #0e749033; color: var(--accent); }
+  .pill.flex1 { flex: 1; text-align: center; }
+
+  /* Square selectors */
+  .sq-row { display: flex; gap: 4px; }
+  .sq-btn {
+    width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: transparent; color: var(--dim); font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: 'JetBrains Mono', monospace;
+  }
+  .sq-btn.active { border-color: var(--accent); background: #0e749033; color: var(--accent); }
+
+  /* Numpad */
+  .numpad { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; max-width: 320px; margin: 0 auto; }
+  .numpad button {
+    height: 54px; border-radius: 10px; border: none; background: var(--bg3);
+    color: var(--text); font-size: 22px; font-weight: 700; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; transition: all .1s; user-select: none;
+  }
+  .numpad button:active { transform: scale(0.95); opacity: 0.8; }
+  .numpad button.del { background: #991b1b44; color: var(--red); font-size: 18px; }
+  .numpad button.clr { color: var(--dim); font-size: 14px; }
+  .btn-next {
+    width: 100%; max-width: 320px; margin: 8px auto 0; display: block;
+    height: 50px; border-radius: 10px; border: none;
+    background: linear-gradient(135deg, var(--accent-dim), var(--accent));
+    color: #000; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 1px;
+    font-family: inherit;
+  }
+
+  /* Progress dots */
+  .dots { display: flex; gap: 5px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .dot-item {
+    width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; background: var(--bg3); color: var(--dim);
+    font-size: 11px; font-weight: 700; border: 1px solid var(--border); cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; transition: all .2s;
+  }
+  .dot-item.active { width: 30px; height: 30px; background: var(--accent); color: #000; border-color: var(--accent); }
+  .dot-item.filled { background: var(--accent-dim); color: var(--accent); }
+
+  /* Display value */
+  .big-val { text-align: center; margin: 6px 0 10px; }
+  .big-val .label { color: var(--dim); font-size: 13px; }
+  .big-val .num { color: var(--accent); font-size: 32px; font-weight: 700; }
+
+  /* Input fields */
+  .input {
+    padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg3); color: var(--text); font-size: 14px; width: 100%;
+    font-family: inherit; outline: none;
+  }
+  .input:focus { border-color: var(--accent); }
+  .input.mono { font-family: 'JetBrains Mono', monospace; }
+  .input-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .input-label { color: var(--dim); font-size: 13px; min-width: 90px; flex-shrink: 0; }
+
+  textarea.input { resize: vertical; font-family: inherit; }
+
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; text-align: center; }
+  .stats-grid .val { font-size: 18px; font-weight: 700; }
+  .stats-grid .lbl { color: var(--dim); font-size: 11px; }
+  .stat3 { grid-template-columns: repeat(3,1fr); }
+
+  /* Warning box */
+  .warn-box { padding: 8px 12px; border-radius: 8px; font-size: 13px; margin-top: 6px; }
+  .warn-box.info { background: var(--bg3); border: 1px solid var(--border); color: var(--dim); }
+  .warn-box.warn { background: #92400e44; border: 1px solid #fbbf2466; color: var(--yellow); }
+  .warn-box.error { background: #991b1b44; border: 1px solid #f8717166; color: var(--red); }
+
+  /* Results */
+  .result-big { text-align: center; padding: 24px 16px; }
+  .result-big .sup { color: var(--dim); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+  .result-big .num { color: var(--accent); font-size: 36px; font-weight: 700; line-height: 1.2; }
+  .result-big .unit { color: var(--dim); font-size: 14px; }
+  .btn-sm {
+    padding: 4px 14px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg3); color: var(--dim); font-size: 11px; cursor: pointer;
+    margin-top: 8px; font-family: inherit;
+  }
+
+  /* Formula expandable */
+  .formula-box {
+    margin-top: 10px; padding: 12px; background: var(--bg3); border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--dim); line-height: 1.8;
+  }
+
+  /* Record item */
+  .rec-item {
+    padding: 10px 12px; background: var(--bg3); border-radius: 8px;
+    border: 1px solid var(--border); margin-bottom: 6px;
+  }
+  .rec-head { display: flex; justify-content: space-between; align-items: center; }
+  .rec-actions { display: flex; gap: 6px; margin-top: 6px; }
+  .rec-actions button {
+    padding: 3px 10px; border-radius: 4px; background: transparent;
+    font-size: 10px; cursor: pointer; font-family: inherit;
+  }
+
+  /* Guide SVG */
+  .guide-svg { display: block; margin: 0 auto 16px; }
+
+  .guide-text { font-size: 13px; line-height: 1.8; }
+  .guide-text p { margin-bottom: 10px; }
+
+  /* Toggle */
+  .toggle-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    border-radius: 20px; padding: 6px 14px; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all .2s; font-family: inherit;
+  }
+  .toggle-btn .circ { width: 14px; height: 14px; border-radius: 50%; transition: all .2s; }
+
+  /* Hidden */
+  .hidden { display: none !important; }
+
+  /* Viab field buttons */
+  .viab-btn {
+    padding: 8px 20px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all .15s;
+  }
+
+  .fade-in { animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div>
+    <h1><span>Neubauer</span> Calc</h1>
+    <small>Cell Density Calculator</small>
+  </div>
+  <button class="btn-reset" onclick="resetAll()">↻ Reset</button>
+</div>
+
+<!-- Content container -->
+<div class="content" id="content"></div>
+
+<!-- Bottom nav -->
+<div class="bottom-nav">
+  <button class="nav-btn active" data-tab="count" onclick="switchTab('count')">
+    <span class="icon">🧮</span><span>Count</span><div class="dot"></div>
+  </button>
+  <button class="nav-btn" data-tab="viab" onclick="switchTab('viab')">
+    <span class="icon">🟢</span><span>Viability</span>
+  </button>
+  <button class="nav-btn" data-tab="results" onclick="switchTab('results')">
+    <span class="icon">📊</span><span>Results</span>
+  </button>
+  <button class="nav-btn" data-tab="records" onclick="switchTab('records')">
+    <span class="icon">💾</span><span>Records</span>
+  </button>
+  <button class="nav-btn" data-tab="guide" onclick="switchTab('guide')">
+    <span class="icon">📖</span><span>Guide</span>
+  </button>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════════
+const DEPTH = 0.1;
+const MODES = {
+  wbc: { label:"WBC (Large Squares)", area:1.0, desc:"1×1 mm corner squares", max:9, def:4 },
+  rbc: { label:"RBC (Small Squares)", area:0.04, desc:"0.2×0.2 mm central squares", max:25, def:5 },
+};
+const DILUTIONS = [
+  {label:"None (1:1)",f:1},{label:"1:2 (Trypan Blue)",f:2},{label:"1:5",f:5},
+  {label:"1:10",f:10},{label:"1:20",f:20},{label:"1:100",f:100},{label:"1:200",f:200},{label:"Custom",f:null}
+];
+const TEMPLATES = [
+  {name:"WBC + Trypan Blue 1:2",mode:"wbc",sq:4,dil:2,viab:true},
+  {name:"RBC count (5 small sq)",mode:"rbc",sq:5,dil:200,viab:false},
+  {name:"Quick WBC (4 large sq)",mode:"wbc",sq:4,dil:1,viab:false},
+  {name:"Full grid (9 large sq)",mode:"wbc",sq:9,dil:2,viab:true},
+];
+
+let S = {
+  chamber:"improved", mode:"wbc", numSq:4,
+  counts: Array(25).fill(""), countsB: Array(25).fill(""),
+  curSq:0, curSide:"A", dual:false,
+  dil:2, customDil:"",
+  live: Array(25).fill(""), dead: Array(25).fill(""),
+  curViabSq:0, viabField:"live",
+  sampleVol:"",
+};
+let currentTab = "count";
+let records = JSON.parse(localStorage.getItem("neubauer_records")||"[]");
+
+// ════════════════════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════════════════════
+function fmt(n) {
+  if(n===0) return "0";
+  if(n>=1e9) return (n/1e9).toFixed(2)+" × 10⁹";
+  if(n>=1e6) return (n/1e6).toFixed(2)+" × 10⁶";
+  if(n>=1e3) return (n/1e3).toFixed(2)+" × 10³";
+  return n.toFixed(1);
+}
+function stats(arr) {
+  const a = arr.filter(v=>v!==""&&v!==null).map(Number);
+  if(!a.length) return {mean:0,sd:0,cv:0,n:0};
+  const n=a.length, mean=a.reduce((s,v)=>s+v,0)/n;
+  const variance=a.reduce((s,v)=>s+Math.pow(v-mean,2),0)/(n>1?n-1:1);
+  const sd=Math.sqrt(variance), cv=mean>0?(sd/mean)*100:0;
+  return {mean,sd,cv,n};
+}
+function getDf() { return S.dil==="custom"?(Number(S.customDil)||1):S.dil; }
+function calcResult() {
+  const m=MODES[S.mode], df=getDf();
+  const cA=S.counts.slice(0,S.numSq).filter(v=>v!=="").map(Number);
+  const cB=S.countsB.slice(0,S.numSq).filter(v=>v!=="").map(Number);
+  let total, eff;
+  if(S.dual&&cB.length>0) {
+    const avgA=cA.reduce((a,b)=>a+b,0)/(cA.length||1);
+    const avgB=cB.reduce((a,b)=>a+b,0)/(cB.length||1);
+    total=((avgA+avgB)/2)*S.numSq; eff=S.numSq;
+  } else { total=cA.reduce((a,b)=>a+b,0); eff=cA.length; }
+  if(!eff) return {cellsML:0,cellsUL:0,avg:0};
+  const avg=total/eff, vol=m.area*DEPTH;
+  const cellsUL=(avg/vol)*df, cellsML=cellsUL*1000;
+  return {cellsML,cellsUL,avg};
+}
+function getWarnings(countsArr,st) {
+  const w=[], nums=countsArr.filter(v=>v!=="").map(Number);
+  if(nums.length<3) w.push({t:"info",m:"Few squares counted — precision may be low"});
+  if(st.cv>25) w.push({t:"warn",m:`High variability (CV ${st.cv.toFixed(1)}%) — check mixing`});
+  if(st.cv>50) w.push({t:"error",m:"Very high variability — results unreliable"});
+  if(nums.length>=3){
+    const sorted=[...nums].sort((a,b)=>a-b);
+    const q1=sorted[Math.floor(nums.length*.25)], q3=sorted[Math.floor(nums.length*.75)], iqr=q3-q1;
+    const out=nums.filter(v=>v<q1-1.5*iqr||v>q3+1.5*iqr);
+    if(out.length) w.push({t:"warn",m:`Possible outlier(s): ${out.join(", ")} — check for clogging`});
+  }
+  if(st.mean>0&&st.mean<10) w.push({t:"info",m:"Low counts per square — consider counting more squares"});
+  if(st.mean>250) w.push({t:"warn",m:"High counts — consider higher dilution"});
+  return w;
+}
+function saveRecords() { localStorage.setItem("neubauer_records",JSON.stringify(records)); }
+
+// ════════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ════════════════════════════════════════════════════════════════
+function switchTab(tab) {
+  currentTab=tab;
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    const isActive = b.dataset.tab===tab;
+    b.classList.toggle('active',isActive);
+    const dot=b.querySelector('.dot');
+    if(isActive&&!dot){const d=document.createElement('div');d.className='dot';b.appendChild(d);}
+    if(!isActive&&dot) dot.remove();
+  });
+  render();
+}
+
+function resetAll() {
+  S.counts=Array(25).fill(""); S.countsB=Array(25).fill("");
+  S.live=Array(25).fill(""); S.dead=Array(25).fill("");
+  S.curSq=0; S.curSide="A"; S.curViabSq=0; S.viabField="live"; S.sampleVol="";
+  render();
+}
+
+function applyTemplate(t) {
+  S.mode=t.mode; S.numSq=t.sq; S.dil=t.dil;
+  S.counts=Array(25).fill(""); S.countsB=Array(25).fill("");
+  S.live=Array(25).fill(""); S.dead=Array(25).fill("");
+  S.curSq=0; S.curSide="A"; S.curViabSq=0;
+  render();
+}
+
+// ════════════════════════════════════════════════════════════════
+// RENDER FUNCTIONS
+// ════════════════════════════════════════════════════════════════
+function render() {
+  const c=document.getElementById('content');
+  switch(currentTab) {
+    case 'count': c.innerHTML=renderCount(); break;
+    case 'viab': c.innerHTML=renderViab(); break;
+    case 'results': c.innerHTML=renderResults(); break;
+    case 'records': c.innerHTML=renderRecords(); break;
+    case 'guide': c.innerHTML=renderGuide(); break;
+  }
+}
+
+function renderDots(total,current,countsArr) {
+  return `<div class="dots">${Array.from({length:total}).map((_,i)=>{
+    const filled=countsArr[i]!==""&&countsArr[i]!==null&&countsArr[i]!==undefined;
+    const cls=i===current?"active":filled?"filled":"";
+    return `<div class="dot-item ${cls}" onclick="dotClick(${i})">${filled?countsArr[i]:i+1}</div>`;
+  }).join('')}</div>`;
+}
+
+function renderNumpad(nextLabel) {
+  const keys=["1","2","3","4","5","6","7","8","9","CLR","0","DEL"];
+  let h=`<div class="numpad">`;
+  keys.forEach(k=>{
+    const cls=k==="DEL"?"del":k==="CLR"?"clr":"";
+    const label=k==="DEL"?"⌫":k;
+    h+=`<button class="${cls}" onclick="numKey('${k}')">${label}</button>`;
+  });
+  h+=`</div>`;
+  if(nextLabel) h+=`<button class="btn-next" onclick="nextSquare()">${nextLabel}</button>`;
+  return h;
+}
+
+// ── COUNT TAB ──
+function renderCount() {
+  const m=MODES[S.mode];
+  const ac=S.curSide==="B"?S.countsB:S.counts;
+  const cv=ac[S.curSq]??"";
+  const filledA=S.counts.slice(0,S.numSq).filter(v=>v!=="").length;
+  const filledB=S.countsB.slice(0,S.numSq).filter(v=>v!=="").length;
+  const totalC=ac.slice(0,S.numSq).filter(v=>v!=="").reduce((a,b)=>a+Number(b),0);
+  const filledN=ac.slice(0,S.numSq).filter(v=>v!=="").length;
+  const avg=filledN>0?(totalC/filledN).toFixed(1):"—";
+  const showNext=S.curSq<S.numSq-1||(S.dual&&S.curSide==="A");
+  const maxSq = Math.min(m.max, S.mode==="rbc"?25:9);
+
+  let h=`<div class="fade-in">`;
+
+  // Templates
+  h+=`<div class="card"><div class="sec-title"><span class="ic">⚡</span> Quick Start</div>
+    <div class="pills">${TEMPLATES.map((t,i)=>`<button class="pill" onclick="applyTemplate(TEMPLATES[${i}])">${t.name}</button>`).join('')}</div></div>`;
+
+  // Chamber setup
+  h+=`<div class="card"><div class="sec-title"><span class="ic">🔬</span> Chamber Setup</div>`;
+  h+=`<div class="pills" style="margin-bottom:10px">
+    <button class="pill flex1 ${S.chamber==='neubauer'?'active':''}" onclick="S.chamber='neubauer';render()">Neubauer</button>
+    <button class="pill flex1 ${S.chamber==='improved'?'active':''}" onclick="S.chamber='improved';render()">Improved Neubauer</button></div>`;
+  h+=`<div class="pills" style="margin-bottom:10px">
+    <button class="pill flex1 ${S.mode==='wbc'?'active':''}" onclick="S.mode='wbc';S.numSq=Math.min(S.numSq,9);S.counts=Array(25).fill('');S.countsB=Array(25).fill('');S.curSq=0;render()">
+      <div>${MODES.wbc.label}</div><div style="font-size:10px;opacity:.7;margin-top:2px">${MODES.wbc.desc}</div></button>
+    <button class="pill flex1 ${S.mode==='rbc'?'active':''}" onclick="S.mode='rbc';S.numSq=Math.min(S.numSq,25);S.counts=Array(25).fill('');S.countsB=Array(25).fill('');S.curSq=0;render()">
+      <div>${MODES.rbc.label}</div><div style="font-size:10px;opacity:.7;margin-top:2px">${MODES.rbc.desc}</div></button></div>`;
+
+  // Number of squares
+  h+=`<div class="input-row"><span class="input-label">Squares:</span><div class="sq-row">`;
+  for(let n=1;n<=maxSq;n++) {
+    h+=`<button class="sq-btn ${S.numSq===n?'active':''}" onclick="S.numSq=${n};S.curSq=0;render()">${n}</button>`;
+  }
+  h+=`</div></div>`;
+
+  // Dual side toggle
+  h+=`<div style="margin-top:8px"><button class="toggle-btn" style="border:1px solid ${S.dual?'var(--accent)':'var(--border)'};background:${S.dual?'#0e749055':'var(--bg3)'};color:${S.dual?'var(--accent)':'var(--dim)'}" onclick="S.dual=!S.dual;render()">
+    <span class="circ" style="background:${S.dual?'var(--accent)':'var(--dim)'}"></span>${S.dual?'Two sides (A+B)':'Single side'}</button></div>`;
+  h+=`</div>`;
+
+  // Dilution
+  h+=`<div class="card"><div class="sec-title"><span class="ic">💧</span> Dilution</div>
+    <div class="pills">${DILUTIONS.map((d,i)=>{
+      const active=d.f===null?(S.dil==="custom"):S.dil===d.f;
+      return `<button class="pill ${active?'active':''}" onclick="${d.f===null?"S.dil='custom'":"S.dil="+d.f};render()">${d.label}</button>`;
+    }).join('')}</div>`;
+  if(S.dil==="custom") {
+    h+=`<div class="input-row" style="margin-top:8px"><span style="color:var(--dim);font-size:13px">1 :</span>
+      <input type="number" class="input mono" style="width:80px" value="${S.customDil}" placeholder="10"
+        oninput="S.customDil=this.value" /></div>`;
+  }
+  h+=`</div>`;
+
+  // Counting
+  h+=`<div class="card"><div class="sec-title"><span class="ic">🧮</span> Count ${S.dual?'— Side '+S.curSide:''}</div>`;
+
+  if(S.dual) {
+    h+=`<div class="pills" style="margin-bottom:10px">
+      <button class="pill flex1 ${S.curSide==='A'?'active':''}" onclick="S.curSide='A';S.curSq=0;render()">Side A (${filledA}/${S.numSq})</button>
+      <button class="pill flex1 ${S.curSide==='B'?'active':''}" onclick="S.curSide='B';S.curSq=0;render()">Side B (${filledB}/${S.numSq})</button></div>`;
+  }
+
+  h+=renderDots(S.numSq, S.curSq, ac);
+  h+=`<div class="big-val"><span class="label">Square ${S.curSq+1}: </span><span class="num mono">${cv||"—"}</span></div>`;
+  h+=renderNumpad(showNext?"NEXT SQUARE →":null);
+
+  h+=`<div style="margin-top:10px;display:flex;justify-content:space-between;font-size:12px;color:var(--dim)">
+    <span>Total (Side ${S.curSide}): <b style="color:var(--text)">${totalC}</b></span>
+    <span>Avg: <b style="color:var(--text)">${avg}</b></span></div>`;
+  h+=`</div></div>`;
+  return h;
+}
+
+function dotClick(i) {
+  if(currentTab==='count') { S.curSq=i; render(); }
+  else if(currentTab==='viab') { S.curViabSq=i; render(); }
+}
+
+function numKey(k) {
+  if(currentTab==='count') {
+    const arr=S.curSide==="B"?S.countsB:S.counts;
+    let v=arr[S.curSq]??"";
+    if(k==="DEL") v=v.slice(0,-1);
+    else if(k==="CLR") v="";
+    else v+=k;
+    arr[S.curSq]=v;
+    render();
+  } else if(currentTab==='viab') {
+    const arr=S.viabField==="live"?S.live:S.dead;
+    let v=arr[S.curViabSq]??"";
+    if(k==="DEL") v=v.slice(0,-1);
+    else if(k==="CLR") v="";
+    else v+=k;
+    arr[S.curViabSq]=v;
+    render();
+  }
+}
+
+function nextSquare() {
+  if(currentTab==='count') {
+    if(S.curSq<S.numSq-1) S.curSq++;
+    else if(S.dual&&S.curSide==="A") { S.curSide="B"; S.curSq=0; }
+    render();
+  } else if(currentTab==='viab') {
+    if(S.viabField==="live") { S.viabField="dead"; }
+    else { S.viabField="live"; if(S.curViabSq<S.numSq-1) S.curViabSq++; }
+    render();
+  }
+}
+
+// ── VIABILITY TAB ──
+function renderViab() {
+  const curLive=S.live[S.curViabSq]??"";
+  const curDead=S.dead[S.curViabSq]??"";
+  const totalLive=S.live.slice(0,S.numSq).filter(v=>v!=="").reduce((a,b)=>a+Number(b),0);
+  const totalDead=S.dead.slice(0,S.numSq).filter(v=>v!=="").reduce((a,b)=>a+Number(b),0);
+  const total=totalLive+totalDead;
+  const viab=total>0?(totalLive/total*100):0;
+
+  let h=`<div class="fade-in">`;
+  h+=`<div class="card"><div class="sec-title"><span class="ic">🟢</span> Viability Counting (Trypan Blue)</div>
+    <p style="font-size:12px;color:var(--dim);margin-bottom:12px">Enter live (unstained) and dead (blue) cell counts per square.</p>`;
+
+  h+=renderDots(S.numSq, S.curViabSq, S.live);
+
+  const liveActive=S.viabField==="live", deadActive=S.viabField==="dead";
+  h+=`<div style="display:flex;gap:8px;margin-bottom:10px;justify-content:center">
+    <button class="viab-btn" style="border:1.5px solid ${liveActive?'var(--green)':'var(--border)'};background:${liveActive?'#16653444':'transparent'};color:${liveActive?'var(--green)':'var(--dim)'}"
+      onclick="S.viabField='live';render()">🟢 Live: ${curLive||"—"}</button>
+    <button class="viab-btn" style="border:1.5px solid ${deadActive?'var(--red)':'var(--border)'};background:${deadActive?'#991b1b44':'transparent'};color:${deadActive?'var(--red)':'var(--dim)'}"
+      onclick="S.viabField='dead';render()">🔴 Dead: ${curDead||"—"}</button></div>`;
+
+  const col=S.viabField==="live"?"var(--green)":"var(--red)";
+  const val=S.viabField==="live"?curLive:curDead;
+  h+=`<div class="big-val"><span class="label">Sq ${S.curViabSq+1} — </span>
+    <span class="num mono" style="color:${col}">${val||"—"}</span>
+    <span class="label"> ${S.viabField}</span></div>`;
+
+  h+=`<div style="margin-bottom:6px;color:var(--accent);font-size:13px;font-weight:600;letter-spacing:1">${S.viabField==="live"?"LIVE CELLS (unstained)":"DEAD CELLS (blue)"}</div>`;
+  h+=renderNumpad("NEXT →");
+  h+=`</div>`;
+
+  // Summary
+  h+=`<div class="card" style="background:var(--bg2)"><div class="sec-title"><span class="ic">📊</span> Viability Summary</div>
+    <div class="stats-grid stat3">
+      <div><div class="val mono" style="color:var(--green);font-size:22px">${totalLive}</div><div class="lbl">Live</div></div>
+      <div><div class="val mono" style="color:var(--red);font-size:22px">${totalDead}</div><div class="lbl">Dead</div></div>
+      <div><div class="val mono" style="color:${viab>=90?'var(--green)':viab>=70?'var(--yellow)':'var(--red)'};font-size:22px">${viab.toFixed(1)}%</div><div class="lbl">Viability</div></div>
+    </div></div>`;
+
+  h+=`</div>`;
+  return h;
+}
+
+// ── RESULTS TAB ──
+function renderResults() {
+  const m=MODES[S.mode], df=getDf();
+  const r=calcResult();
+  const cA=S.counts.slice(0,S.numSq).filter(v=>v!=="").map(Number);
+  const cB=S.countsB.slice(0,S.numSq).filter(v=>v!=="").map(Number);
+  const sA=stats(cA), sB=stats(cB);
+  const warns=getWarnings(cA,sA);
+  const totalLive=S.live.slice(0,S.numSq).filter(v=>v!=="").reduce((a,b)=>a+Number(b),0);
+  const totalDead=S.dead.slice(0,S.numSq).filter(v=>v!=="").reduce((a,b)=>a+Number(b),0);
+  const totalViab=totalLive+totalDead;
+  const viab=totalViab>0?totalLive/totalViab:1;
+  const hasViab=totalViab>0;
+  const liveD=r.cellsML*viab, deadD=r.cellsML*(1-viab);
+  const unitML=!window._unitUL;
+
+  let h=`<div class="fade-in">`;
+
+  // Main result
+  h+=`<div class="card highlight"><div class="result-big">
+    <div class="sup">Cell Density</div>
+    <div class="num mono">${fmt(unitML?r.cellsML:r.cellsUL)}</div>
+    <div class="unit">${unitML?'cells / mL':'cells / µL'}</div>
+    <button class="btn-sm" onclick="window._unitUL=!window._unitUL;render()">Switch to ${unitML?'cells/µL':'cells/mL'}</button>
+  </div></div>`;
+
+  // Viability
+  if(hasViab) {
+    h+=`<div class="card"><div class="sec-title"><span class="ic">🟢</span> Viability Results</div>
+      <div class="stats-grid stat3">
+        <div><div class="val mono" style="color:${viab*100>=90?'var(--green)':viab*100>=70?'var(--yellow)':'var(--red)'};font-size:24px">${(viab*100).toFixed(1)}%</div><div class="lbl">Viability</div></div>
+        <div><div class="val mono" style="color:var(--green);font-size:18px">${fmt(liveD)}</div><div class="lbl">Live/mL</div></div>
+        <div><div class="val mono" style="color:var(--red);font-size:18px">${fmt(deadD)}</div><div class="lbl">Dead/mL</div></div>
+      </div></div>`;
+  }
+
+  // Total in sample
+  h+=`<div class="card"><div class="sec-title"><span class="ic">🧪</span> Total Cells in Sample</div>
+    <div class="input-row"><span class="input-label">Volume (mL):</span>
+      <input type="number" class="input mono" style="width:80px" value="${S.sampleVol}" placeholder="1.0"
+        oninput="S.sampleVol=this.value;render()" /></div>`;
+  if(S.sampleVol) {
+    const tot=r.cellsML*Number(S.sampleVol);
+    h+=`<div style="text-align:center;margin-top:8px">
+      <span class="mono" style="color:var(--purple);font-size:24px;font-weight:700">${fmt(tot)}</span>
+      <div style="color:var(--dim);font-size:12px">total cells</div>`;
+    if(hasViab) h+=`<div style="color:var(--green);font-size:14px;margin-top:4px">(${fmt(liveD*Number(S.sampleVol))} live)</div>`;
+    h+=`</div>`;
+  }
+  h+=`</div>`;
+
+  // Statistics
+  h+=`<div class="card"><div class="sec-title"><span class="ic">📈</span> Statistics</div>
+    <div class="stats-grid">
+      <div><div class="val mono">${sA.mean.toFixed(1)}</div><div class="lbl">Mean</div></div>
+      <div><div class="val mono">${sA.sd.toFixed(2)}</div><div class="lbl">SD</div></div>
+      <div><div class="val mono" style="color:${sA.cv>25?'var(--yellow)':'var(--green)'}">${sA.cv.toFixed(1)}%</div><div class="lbl">CV%</div></div>
+      <div><div class="val mono">${sA.n}</div><div class="lbl">n</div></div>
+    </div>`;
+  if(S.dual&&cB.length>0) {
+    h+=`<div style="margin-top:10px;padding:8px 10px;background:var(--bg3);border-radius:8px;font-size:12px">
+      <span style="color:var(--dim)">Side B — Mean: </span><span style="color:var(--text)">${sB.mean.toFixed(1)}</span>
+      <span style="color:var(--dim)"> · SD: </span><span>${sB.sd.toFixed(2)}</span>
+      <span style="color:var(--dim)"> · CV: </span><span style="color:${sB.cv>25?'var(--yellow)':'var(--text)'}">${sB.cv.toFixed(1)}%</span></div>`;
+  }
+  warns.forEach(w=>{
+    h+=`<div class="warn-box ${w.t}">${w.t==='error'?'⚠ ':w.t==='warn'?'⚡ ':'ℹ '}${w.m}</div>`;
+  });
+  h+=`</div>`;
+
+  // Formula
+  const vol=(m.area*DEPTH).toFixed(4);
+  h+=`<div class="card">
+    <button style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:13px;font-weight:600;padding:0;font-family:inherit"
+      onclick="document.getElementById('formulaBox').classList.toggle('hidden')">▶ Show formula</button>
+    <div id="formulaBox" class="formula-box hidden">
+      <div style="color:var(--text);margin-bottom:8px">Cells/mL = (Avg count / Volume per square) × Dilution × 1000</div>
+      <div>Chamber: <span style="color:var(--text)">${S.chamber==='improved'?'Improved Neubauer':'Neubauer'}</span></div>
+      <div>Mode: <span style="color:var(--text)">${m.label}</span></div>
+      <div>Area/square: <span style="color:var(--text)">${m.area} mm²</span></div>
+      <div>Depth: <span style="color:var(--text)">${DEPTH} mm</span></div>
+      <div>Vol/square: <span style="color:var(--text)">${vol} µL</span></div>
+      <div>Dilution: <span style="color:var(--text)">1:${df}</span></div>
+      <div>Avg count: <span style="color:var(--accent)">${r.avg.toFixed(2)}</span></div>
+      <div style="margin-top:6px;color:var(--accent)">= (${r.avg.toFixed(2)} / ${vol}) × ${df} × 1000</div>
+      <div style="color:var(--accent);font-weight:700">= ${fmt(r.cellsML)} cells/mL</div>
+    </div></div>`;
+
+  h+=`</div>`;
+  return h;
+}
+
+// ── RECORDS TAB ──
+function renderRecords() {
+  const r=calcResult();
+  const totalLive=S.live.slice(0,S.numSq).filter(v=>v!=="").reduce((a,b)=>a+Number(b),0);
+  const totalDead=S.dead.slice(0,S.numSq).filter(v=>v!=="").reduce((a,b)=>a+Number(b),0);
+  const viab=(totalLive+totalDead)>0?(totalLive/(totalLive+totalDead)*100):null;
+
+  let h=`<div class="fade-in">`;
+
+  // Save form
+  h+=`<div class="card"><div class="sec-title"><span class="ic">💾</span> Save Current Count</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <input id="recName" class="input" placeholder="Sample name / ID" />
+      <input id="recOp" class="input" placeholder="Operator" />
+      <textarea id="recNotes" class="input" rows="2" placeholder="Notes (e.g., clumpy, filtered, after spin)"></textarea>
+      <div style="padding:8px 10px;background:var(--bg3);border-radius:8px;font-size:12px;color:var(--dim)">
+        <span style="color:var(--accent);font-weight:700">${fmt(r.cellsML)}</span> cells/mL
+        ${viab!==null?` · <span style="color:var(--green)">${viab.toFixed(1)}%</span> viable`:''}</div>
+      <button class="btn-next" onclick="saveRecord()">Save Record</button>
+    </div></div>`;
+
+  // History
+  if(records.length) {
+    h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div class="sec-title" style="margin-bottom:0"><span class="ic">📋</span> History (${records.length})</div>
+      <button class="btn-sm" style="margin:0" onclick="exportCSV()">Export CSV</button></div>`;
+
+    records.forEach((rec,i)=>{
+      h+=`<div class="rec-item">
+        <div class="rec-head">
+          <div>
+            <div style="color:var(--text);font-size:13px;font-weight:600">${rec.name||'Unnamed'}</div>
+            <div style="color:var(--dim);font-size:11px">${new Date(rec.date).toLocaleString()}${rec.operator?' · '+rec.operator:''}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="mono" style="color:var(--accent);font-size:14px;font-weight:700">${fmt(rec.cellsML)}</div>
+            <div style="color:var(--dim);font-size:10px">cells/mL</div>
+          </div>
+        </div>`;
+      if(rec.viability!==null&&rec.viability!==undefined) {
+        h+=`<div style="font-size:11px;color:${rec.viability>=90?'var(--green)':rec.viability>=70?'var(--yellow)':'var(--red)'};margin-top:4px">Viability: ${rec.viability.toFixed(1)}%</div>`;
+      }
+      if(rec.notes) h+=`<div style="font-size:11px;color:var(--dim);margin-top:2px;font-style:italic">${rec.notes}</div>`;
+      h+=`<div class="rec-actions">
+        <button style="border:1px solid var(--border);color:var(--dim)" onclick="copyRecord(${i})">📋 Copy</button>
+        <button style="border:1px solid var(--red-dim, #991b1b);color:var(--red)" onclick="deleteRecord(${i})">✕ Delete</button>
+      </div></div>`;
+    });
+    h+=`</div>`;
+  }
+
+  h+=`</div>`;
+  return h;
+}
+
+function saveRecord() {
+  const r=calcResult();
+  const totalLive=S.live.slice(0,S.numSq).filter(v=>v!=="").reduce((a,b)=>a+Number(b),0);
+  const totalDead=S.dead.slice(0,S.numSq).filter(v=>v!=="").reduce((a,b)=>a+Number(b),0);
+  const viab=(totalLive+totalDead)>0?(totalLive/(totalLive+totalDead)*100):null;
+  const rec={
+    id:Date.now(), date:new Date().toISOString(),
+    name:document.getElementById('recName')?.value||'',
+    operator:document.getElementById('recOp')?.value||'',
+    notes:document.getElementById('recNotes')?.value||'',
+    chamber:S.chamber, mode:S.mode, numSq:S.numSq,
+    dilution:getDf(), cellsML:r.cellsML, viability:viab
+  };
+  records.unshift(rec); saveRecords(); render();
+}
+
+function deleteRecord(i) { records.splice(i,1); saveRecords(); render(); }
+
+function copyRecord(i) {
+  const r=records[i];
+  const line=`${r.name||"Sample"}\t${fmt(r.cellsML)} cells/mL\t${r.viability!=null?r.viability.toFixed(1)+"%":"N/A"}\t${new Date(r.date).toLocaleDateString()}\tDF 1:${r.dilution}`;
+  navigator.clipboard?.writeText(line);
+}
+
+function exportCSV() {
+  const header="Date,Sample,Operator,Chamber,Mode,Squares,Dilution,Cells/mL,Viability%,Notes\n";
+  const rows=records.map(r=>
+    `${new Date(r.date).toLocaleString()},"${r.name||""}","${r.operator||""}",${r.chamber},${r.mode},${r.numSq},1:${r.dilution},${r.cellsML.toFixed(0)},${r.viability!=null?r.viability.toFixed(1):""},${(r.notes||"").replace(/,/g,";")}`
+  ).join("\n");
+  const blob=new Blob([header+rows],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="neubauer_records.csv"; a.click();
+}
+
+// ── GUIDE TAB ──
+let guideSection = "rules";
+function renderGuide() {
+  let h=`<div class="fade-in">`;
+  const secs={rules:"Counting Rules",loading:"Loading Chamber",tips:"Tips & Troubleshooting",converter:"Unit Converter"};
+  h+=`<div class="pills" style="margin-bottom:12px">${Object.entries(secs).map(([k,v])=>
+    `<button class="pill ${guideSection===k?'active':''}" onclick="guideSection='${k}';render()">${v}</button>`
+  ).join('')}</div>`;
+
+  if(guideSection==="rules") {
+    h+=`<div class="card"><div class="sec-title"><span class="ic">📏</span> Boundary Counting Rules</div>
+      <svg class="guide-svg" viewBox="0 0 200 200" width="200" height="200">
+        ${[0,1,2,3,4].map(i=>`<line x1="${i*50}" y1="0" x2="${i*50}" y2="200" stroke="#243049" stroke-width="1"/>
+          <line x1="0" y1="${i*50}" x2="200" y2="${i*50}" stroke="#243049" stroke-width="1"/>`).join('')}
+        <line x1="0" y1="0" x2="200" y2="0" stroke="#4ade80" stroke-width="3"/>
+        <line x1="0" y1="0" x2="0" y2="200" stroke="#4ade80" stroke-width="3"/>
+        <line x1="0" y1="200" x2="200" y2="200" stroke="#f87171" stroke-width="3"/>
+        <line x1="200" y1="0" x2="200" y2="200" stroke="#f87171" stroke-width="3"/>
+        <circle cx="5" cy="30" r="5" fill="#4ade80" opacity="0.8"/>
+        <circle cx="25" cy="5" r="5" fill="#4ade80" opacity="0.8"/>
+        <circle cx="195" cy="80" r="5" fill="#f87171" opacity="0.8"/>
+        <circle cx="120" cy="195" r="5" fill="#f87171" opacity="0.8"/>
+        <circle cx="100" cy="100" r="5" fill="#22d3ee" opacity="0.8"/>
+        <circle cx="70" cy="140" r="5" fill="#22d3ee" opacity="0.8"/>
+      </svg>
+      <div class="guide-text">
+        <div style="margin-bottom:8px"><span style="color:var(--green);font-weight:700">✓ COUNT:</span> Cells touching the <b>top</b> and <b>left</b> borders</div>
+        <div style="margin-bottom:8px"><span style="color:var(--red);font-weight:700">✕ EXCLUDE:</span> Cells touching the <b>bottom</b> and <b>right</b> borders</div>
+        <div><span style="color:var(--accent);font-weight:700">● COUNT:</span> All cells fully inside the square</div>
+      </div></div>`;
+  }
+
+  if(guideSection==="loading") {
+    h+=`<div class="card"><div class="sec-title"><span class="ic">🔬</span> Loading the Chamber</div>
+      <div class="guide-text">
+        <p><b>1.</b> Clean chamber and coverslip with lens paper and 70% ethanol.</p>
+        <p><b>2.</b> Moisten chamber rails slightly and press coverslip until Newton's rings appear (rainbow colors).</p>
+        <p><b>3.</b> Mix cell suspension well (gentle vortex or pipette up/down 5–10×).</p>
+        <p><b>4.</b> Load 10 µL at the edge — capillary action fills the chamber. Do NOT overfill.</p>
+        <p><b>5.</b> Wait 2–3 min for cells to settle before counting.</p>
+        <p style="color:var(--yellow)"><b>⚠</b> If you see bubbles, clean and reload — they distort counts.</p>
+      </div></div>`;
+  }
+
+  if(guideSection==="tips") {
+    h+=`<div class="card"><div class="sec-title"><span class="ic">💡</span> Tips & Troubleshooting</div>
+      <div class="guide-text">
+        <p><b>Ideal count:</b> 20–50 cells per large square (100–200 total across 4 squares).</p>
+        <p><b>Too many cells?</b> Dilute further. Too few? Concentrate or count more squares.</p>
+        <p><b>Clumps?</b> Filter through 40 µm cell strainer or pipette more vigorously.</p>
+        <p><b>High variability between squares?</b> Mix sample better before loading.</p>
+        <p><b>Trypan Blue:</b> Mix 1:1 (sample:dye), wait 3–5 min. Blue cells = dead. Don't exceed 10 min (false positives).</p>
+        <p><b>CV% guide:</b> &lt;15% = excellent, 15–25% = acceptable, &gt;25% = remix and reload.</p>
+      </div></div>`;
+  }
+
+  if(guideSection==="converter") {
+    h+=`<div class="card"><div class="sec-title"><span class="ic">🔄</span> Unit Converter</div>
+      <div class="input-row">
+        <input type="number" id="convVal" class="input mono" style="flex:1" value="${window._convVal||'1000000'}" oninput="window._convVal=this.value;render()" />
+        <button class="pill active" style="min-width:70px" onclick="window._convFromML=!window._convFromML;render()">${window._convFromML?'/µL':'/mL'}</button>
+      </div>
+      <div style="text-align:center;padding:16px;background:var(--bg3);border-radius:10px;margin-top:8px">
+        <div style="color:var(--dim);font-size:12px;margin-bottom:4px">= ${window._convFromML?'cells/mL':'cells/µL'}</div>
+        <div class="mono" style="color:var(--accent);font-size:28px;font-weight:700">${fmt(window._convFromML?Number(window._convVal||1000000)*1000:Number(window._convVal||1000000)/1000)}</div>
+      </div></div>`;
+  }
+
+  h+=`</div>`;
+  return h;
+}
+
+// ════════════════════════════════════════════════════════════════
+// SERVICE WORKER (inline for offline support)
+// ════════════════════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'neubauer-v1';
+    const URLS = ['/'];
+    self.addEventListener('install', e => { self.skipWaiting(); });
+    self.addEventListener('activate', e => { self.clients.claim(); });
+    self.addEventListener('fetch', e => {
+      e.respondWith(
+        caches.match(e.request).then(r => r || fetch(e.request).then(resp => {
+          const clone = resp.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clone));
+          return resp;
+        }).catch(() => caches.match(e.request)))
+      );
+    });
+  `;
+  const swBlob = new Blob([swCode], { type: 'application/javascript' });
+  const swURL = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL).catch(() => {});
+}
+
+// Init
+window._convVal = '1000000';
+window._convFromML = false;
+window._unitUL = false;
+render();
+</script>
+</body>
+</html>
